@@ -40,7 +40,7 @@ export async function getProducts(req, res, next) {
     };
 
     const page = Math.min(100000, positiveInteger(req.query.page, 1));
-    const limit = Math.min(48, positiveInteger(req.query.limit, 12));
+    const limit = Math.min(100, positiveInteger(req.query.limit, 12));
     const filter = { status: "active" };
 
     const stringParam = (value, max = 120) =>

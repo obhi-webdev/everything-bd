@@ -23,6 +23,7 @@ import Footer from "../components/layout/Footer";
 import { useShopStore } from "../store/useShopStore";
 import Hero from "../components/home/Hero";
 import CategoryProductSection from "../components/home/CategoryProductSection";
+import NewArrivals from "../components/home/NewArrivals";
 import MarketplaceCampaign from "../components/home/MarketplaceCampaign";
 import CartDrawer from "../components/layout/CartDrawer";
 
@@ -122,6 +123,8 @@ export default function Home() {
           </div>
         ) : (
           <>
+            <NewArrivals products={products} />
+
             <CategoryProductSection
               id="products"
               category={featuredCategories[1]}

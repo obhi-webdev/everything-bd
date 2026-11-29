@@ -18,7 +18,7 @@ export function useProducts() {
         setError("");
 
         const response = await fetch(
-          `${API_URL}/products?limit=48`,
+          `${API_URL}/products?limit=100&sort=latest`,
           { signal: controller.signal }
         );
 
@@ -30,6 +30,8 @@ export function useProducts() {
 
         const normalized = (result.data || []).map((p) => ({
           id: p._id,
+          createdAt: p.createdAt,
+          status: p.status,
           slug: p.slug,
           sku: p.sku,
           name: p.name,
