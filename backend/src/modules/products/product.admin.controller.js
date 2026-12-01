@@ -1,3 +1,6 @@
+import {
+  getProtectedConfigurationChange
+} from "./productConfigurationGuard.js";
 import mongoose from "mongoose";
 import {
   buildProductUpdateSet
@@ -168,38 +171,16 @@ export async function adminUpdateProduct(req, res) {
           throw reject(400, inventoryError);
         }
 
-        const nextMode = Object.hasOwn(
-          patch, "hasSizeVariants"
-        )
-          ? patch.hasSizeVariants
-          : product.hasSizeVariants;
+        const protectedChange =
+          getProtectedConfigurationChange(product, patch);
 
-        const currentLabels = (product.sizeVariants || [])
-          .map(v => String(v.size).trim().toUpperCase())
-          .sort();
-
-        const nextLabels = Object.hasOwn(
-          patch, "sizeVariants"
-        )
-          ? patch.sizeVariants
-              .map(v => String(v.size).trim().toUpperCase())
-              .sort()
-          : currentLabels;
-
-        const configurationChanged =
-          Boolean(nextMode) !== Boolean(product.hasSizeVariants) ||
-          JSON.stringify(currentLabels) !== JSON.stringify(nextLabels);
-
-        if (configurationChanged) {
+        if (protectedChange) {
           const existingOrder = await Order.exists({
             "items.product": product._id
           }).session(session);
 
           if (existingOrder) {
-            throw reject(
-              409,
-              "Product has order history. Size mode and labels cannot change."
-            );
+            throw reject(409, protectedChange);
           }
         }
 

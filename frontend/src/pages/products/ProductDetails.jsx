@@ -1,3 +1,5 @@
+import { getDiscountPercent } from "../../features/products/data/discount.js";
+import "../../components/product/compactProductCard.css";
 import "./productDetails.css";
 import "./desktop-purchase-layout.css";
 import "./productDetails-mobile-reference.css";
@@ -301,6 +303,18 @@ function ProductDetailsContent({ slug }) {
                   <strong>{money(product.price)}</strong>
                   {product.compareAtPrice > product.price && (
                     <del>{money(product.compareAtPrice)}</del>
+                  )}
+
+                  {getDiscountPercent(
+                    product.price,
+                    product.compareAtPrice
+                  ) > 0 && (
+                    <span className="pd-discount-badge">
+                      {getDiscountPercent(
+                        product.price,
+                        product.compareAtPrice
+                      )}% OFF
+                    </span>
                   )}
                 </div>
 

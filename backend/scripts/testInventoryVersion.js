@@ -78,7 +78,7 @@ async function placeOrder(id, quantity) {
         district: "Mymensingh",
         area: "Sadar",
         address: "Temporary inventory version test address",
-        deliveryZone: "outside_dhaka"
+        deliveryZone: "outside_mymensingh"
       },
       items: [{
         productId: String(id),
@@ -116,8 +116,8 @@ async function main() {
     "Meta tracking safety guard missing"
   );
 
-  process.env.DELIVERY_INSIDE_DHAKA = "80";
-  process.env.DELIVERY_OUTSIDE_DHAKA = "130";
+  process.env.DELIVERY_INSIDE_MYMENSINGH = "80";
+  process.env.DELIVERY_OUTSIDE_MYMENSINGH = "130";
 
   await mongoose.connect(uri, {
     dbName: DB,
@@ -147,7 +147,7 @@ async function main() {
   const { result: ordered, requestId } =
     await placeOrder(normal._id, 2);
 
-  assert.equal(ordered.statusCode, 201);
+  assert.equal(ordered.statusCode, 201, JSON.stringify(ordered.body));
 
   let updated = await Product.findById(normal._id);
   assert.equal(updated.stock, 8);

@@ -104,7 +104,7 @@ async function main() {
       district: "Mymensingh",
       area: "Sadar",
       address: "Temporary size history test address",
-      deliveryZone: "outside_dhaka"
+      deliveryZone: "outside_mymensingh"
     },
     items: [{
       product: product._id,

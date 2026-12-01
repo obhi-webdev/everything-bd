@@ -48,7 +48,7 @@ async function placeOrder() {
         district: "Mymensingh",
         area: "Sadar",
         address: "Temporary race condition test address",
-        deliveryZone: "outside_dhaka"
+        deliveryZone: "outside_mymensingh"
       },
       items: [{
         productId: String(productId),
@@ -103,8 +103,8 @@ async function main() {
     "Meta tracking isolation guard missing"
   );
 
-  process.env.DELIVERY_INSIDE_DHAKA = "80";
-  process.env.DELIVERY_OUTSIDE_DHAKA = "130";
+  process.env.DELIVERY_INSIDE_MYMENSINGH = "80";
+  process.env.DELIVERY_OUTSIDE_MYMENSINGH = "130";
 
   await mongoose.connect(uri, {
     dbName: DB,

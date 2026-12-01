@@ -1,3 +1,4 @@
+import { getDiscountPercent } from "../../features/products/data/discount.js";
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, ShoppingBag, Star } from "lucide-react";
 import { money } from "../../features/products/data/products";
@@ -5,6 +6,11 @@ import { useShopStore } from "../../store/useShopStore";
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
+
+  const discount = getDiscountPercent(
+    product.price,
+    product.oldPrice ?? product.compareAtPrice
+  );
 
   const openProduct = () => {
     if (product.slug) {
@@ -26,7 +32,15 @@ export default function ProductCard({ product }) {
       style={{ cursor: product.slug ? "pointer" : "default" }}
     >
       <div className="product-image">
-        <span className="product-badge">{product.badge}</span>
+        {discount > 0 ? (
+          <span className="product-badge ebd-discount-badge">
+            {discount}% OFF
+          </span>
+        ) : product.badge ? (
+          <span className="product-badge">
+            {product.badge}
+          </span>
+        ) : null}
         <button
           className={`wishlist-btn ${liked ? "liked" : ""}`}
           onClick={event => {
