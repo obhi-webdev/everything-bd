@@ -14,6 +14,12 @@ const orderItemSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  inventoryConfigVersion: {
+    type: Number,
+    default: 0,
+    min: 0,
+    validate: Number.isSafeInteger
+  },
   size: {
     type: String,
     default: "",

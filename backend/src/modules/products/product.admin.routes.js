@@ -1,3 +1,8 @@
+import {
+  listInventoryReconciliations,
+  resolveInventoryReconciliation
+} from "./inventoryReconciliation.controller.js";
+
 import { Router } from "express";
 import { validateProductCategory } from "./productCategoryGuard.js";
 
@@ -20,6 +25,16 @@ router.use(requireRole("admin"));
 
 router.get("/", adminListProducts);
 router.post("/", validateProductCategory, adminCreateProduct);
+router.get(
+  "/reconciliation",
+  listInventoryReconciliations
+);
+
+router.post(
+  "/reconciliation/:id/resolve",
+  resolveInventoryReconciliation
+);
+
 router.patch("/:id", validateProductCategory, adminUpdateProduct);
 router.delete("/:id", adminArchiveProduct);
 

@@ -70,6 +70,12 @@ const productSchema = new mongoose.Schema({
     default: 0,
     min: 0
   },
+  inventoryConfigVersion: {
+    type: Number,
+    default: 0,
+    min: 0,
+    validate: Number.isSafeInteger
+  },
   hasSizeVariants: {
     type: Boolean,
     default: false

@@ -1,13 +1,14 @@
 import {
-  getProtectedConfigurationChange
-} from "./productConfigurationGuard.js";
+  hasInventoryConfigurationChange,
+  getInventoryConfigVersion
+} from "./inventoryConfiguration.js";
+
 import mongoose from "mongoose";
 import {
   buildProductUpdateSet
 } from "./productSeoPatch.js";
 import { validateProductInventory } from "./product.inventory.js";
 import { Product } from "./product.model.js";
-import { Order } from "../orders/order.model.js";
 import {
   productSchema,
   updateProductSchema
@@ -171,17 +172,26 @@ export async function adminUpdateProduct(req, res) {
           throw reject(400, inventoryError);
         }
 
-        const protectedChange =
-          getProtectedConfigurationChange(product, patch);
+        const configurationChanged =
+          hasInventoryConfigurationChange(product, patch);
 
-        if (protectedChange) {
-          const existingOrder = await Order.exists({
-            "items.product": product._id
-          }).session(session);
+        const updateSet = buildProductUpdateSet(patch);
 
-          if (existingOrder) {
-            throw reject(409, protectedChange);
+        if (configurationChanged) {
+          const currentVersion = getInventoryConfigVersion(
+            product.inventoryConfigVersion
+          );
+
+          const nextVersion = currentVersion + 1;
+
+          if (!Number.isSafeInteger(nextVersion)) {
+            throw reject(
+              409,
+              "Inventory configuration version limit reached"
+            );
           }
+
+          updateSet.inventoryConfigVersion = nextVersion;
         }
 
         const result = await Product.findOneAndUpdate(
@@ -190,7 +200,7 @@ export async function adminUpdateProduct(req, res) {
             __v: expectedVersion
           },
           {
-            $set: buildProductUpdateSet(patch),
+            $set: updateSet,
             $inc: { __v: 1 }
           },
           {

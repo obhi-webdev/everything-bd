@@ -1,3 +1,5 @@
+import InventoryReconciliation from "./InventoryReconciliation";
+
 import "./adminDangerActions.css";
 import "./productSearch.css";
 import { useCallback, useEffect, useState } from "react";
@@ -378,6 +380,32 @@ export default function ProductManager({ token }) {
           return;
         }
 
+        const previousLabels =
+          originalPayload.sizeVariants.map(v => v.size);
+
+        const nextLabels = new Set(
+          payload.sizeVariants.map(v => v.size)
+        );
+
+        const configurationChanged =
+          originalPayload.hasSizeVariants !==
+            payload.hasSizeVariants ||
+          previousLabels.some(
+            size => !nextLabels.has(size)
+          );
+
+        if (configurationChanged) {
+          const confirmed = window.confirm(
+            "You are changing the inventory size configuration. " +
+            "Historical orders will remain unchanged. " +
+            "Stock returned from older cancelled orders may require " +
+            "manual allocation in Stock Reconciliation. " +
+            "Confirm that the new size stock quantities are correct."
+          );
+
+          if (!confirmed) return;
+        }
+
         await productApi.update(
           token, editingId, patch, form.version
         );
@@ -440,6 +468,13 @@ export default function ProductManager({ token }) {
           </button>
         </div>
       </div>
+
+      {!showForm && (
+        <InventoryReconciliation
+          token={token}
+          onResolved={load}
+        />
+      )}
 
       <div className="ebd-product-search">
         <div className="ebd-product-search-field">

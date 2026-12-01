@@ -68,6 +68,24 @@ export const productApi = {
     });
   },
 
+  listReconciliation(token, page = 1) {
+    return apiRequest(
+      `/admin/products/reconciliation?page=${page}`,
+      token
+    );
+  },
+
+  resolveReconciliation(token, id, payload) {
+    return apiRequest(
+      `/admin/products/reconciliation/${id}/resolve`,
+      token,
+      {
+        method: "POST",
+        body: JSON.stringify(payload)
+      }
+    );
+  },
+
   archive(token, id) {
     return apiRequest(`/admin/products/${id}`, token, {
       method: "DELETE"

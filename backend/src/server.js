@@ -1,3 +1,7 @@
+import {
+  InventoryReconciliation
+} from "./modules/products/inventoryReconciliation.model.js";
+
 import "dotenv/config";
 import app from "./app.js";
 import { connectDB } from "./config/database.js";
@@ -11,6 +15,17 @@ async function startServer() {
     if (!connected) {
       throw new Error("MongoDB connection failed");
     }
+
+    // Initialize reconciliation storage before accepting requests.
+    try {
+      await InventoryReconciliation.createCollection();
+    } catch (error) {
+      if (error.code !== 48) throw error;
+    }
+
+    await InventoryReconciliation.createIndexes();
+
+    console.log("Inventory reconciliation indexes ready");
 
     const PORT = Number(process.env.PORT || 3000);
 

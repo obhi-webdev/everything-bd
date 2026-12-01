@@ -177,6 +177,8 @@ export async function createOrder(req, res) {
           sku: product.sku,
           name: product.name,
           size: requestedSize,
+          inventoryConfigVersion:
+            product.inventoryConfigVersion ?? 0,
           image: product.images?.[0]?.url || "",
           price: product.price,
           quantity: requested.quantity,
