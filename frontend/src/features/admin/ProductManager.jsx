@@ -324,10 +324,62 @@ export default function ProductManager({ token }) {
 
       }
 
+      if (
+        !form.hasSizeVariants &&
+        (
+          form.stock.trim() === "" ||
+          !Number.isSafeInteger(Number(form.stock)) ||
+          Number(form.stock) < 0
+        )
+      ) {
+        throw new Error(
+          "Stock must be a valid non-negative whole number."
+        );
+      }
+
       const payload = toPayload(form);
       if (editingId) {
+        if (!originalProduct) {
+          throw new Error(
+            "Product not found. Refresh and edit again."
+          );
+        }
+
+        const originalPayload = toPayload(
+          toForm(originalProduct)
+        );
+
+        const patch = Object.fromEntries(
+          Object.entries(payload).filter(([key, value]) =>
+            JSON.stringify(value) !==
+            JSON.stringify(originalPayload[key])
+          )
+        );
+
+        // Preserve inventory consistency for size changes.
+        if (
+          Object.hasOwn(patch, "stock") ||
+          Object.hasOwn(patch, "sizeVariants") ||
+          Object.hasOwn(patch, "hasSizeVariants")
+        ) {
+          patch.stock = payload.stock;
+
+          if (
+            payload.hasSizeVariants ||
+            Object.hasOwn(patch, "hasSizeVariants")
+          ) {
+            patch.hasSizeVariants = payload.hasSizeVariants;
+            patch.sizeVariants = payload.sizeVariants;
+          }
+        }
+
+        if (!Object.keys(patch).length) {
+          setNotice("No product changes detected.");
+          return;
+        }
+
         await productApi.update(
-          token, editingId, payload, form.version
+          token, editingId, patch, form.version
         );
       } else {
         await productApi.create(token, payload);
@@ -509,9 +561,30 @@ export default function ProductManager({ token }) {
                   onChange={e => change("compareAtPrice", e.target.value)}/>
               </label>
               <label>Stock *
-                <input required type="number" min="0" step="1"
-                  value={form.stock}
-                  onChange={e => change("stock", e.target.value)}/>
+                <input
+                  required={!form.hasSizeVariants}
+                  type="number"
+                  min="0"
+                  step="1"
+                  readOnly={form.hasSizeVariants}
+                  value={
+                    form.hasSizeVariants
+                      ? form.sizeVariants.reduce(
+                          (sum, v) =>
+                            sum + (Number(v.stock) || 0),
+                          0
+                        )
+                      : form.stock
+                  }
+                  onChange={e =>
+                    change("stock", e.target.value)
+                  }
+                />
+                {form.hasSizeVariants && (
+                  <small>
+                    Automatically calculated from size stock.
+                  </small>
+                )}
               </label>
               <div className="pm-size-control">
                 <label className="pm-checkbox">
@@ -689,6 +762,22 @@ export default function ProductManager({ token }) {
               editingId={editingId}
               disabled={saving}
             />
+            {error && (
+              <p
+                className="pm-error"
+                role="alert"
+                aria-live="assertive"
+              >
+                {error}
+              </p>
+            )}
+
+            {notice && (
+              <p className="pm-success" role="status">
+                {notice}
+              </p>
+            )}
+
             <div className="pm-form-actions">
               <button type="button" onClick={() => setShowForm(false)}>
                 Cancel

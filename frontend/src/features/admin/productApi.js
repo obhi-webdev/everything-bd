@@ -19,9 +19,28 @@ async function apiRequest(path, token, options = {}) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || `Request failed (${response.status})`
+    const details = Object.entries(
+      data.errors?.fieldErrors || {}
+    ).flatMap(([field, messages]) =>
+      (Array.isArray(messages) ? messages : [messages])
+        .filter(Boolean)
+        .map(message => `${field}: ${message}`)
     );
+
+    const formErrors = Array.isArray(data.errors?.formErrors)
+      ? data.errors.formErrors
+      : [];
+
+    const error = new Error(
+      [
+        data.message || `Request failed (${response.status})`,
+        ...details,
+        ...formErrors
+      ].join(" | ")
+    );
+
+    error.status = response.status;
+    throw error;
   }
 
   return data;
