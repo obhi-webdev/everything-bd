@@ -13,6 +13,9 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { Product } from "../products/product.model.js";
 import { Order } from "./order.model.js";
+import { OrderBlacklist } from "./order.blacklist.model.js";
+import { calculateFraudRisk } from "./order.fraud.js";
+import { canTrackPurchase } from "./order.fraud.policy.js";
 import { createOrderSchema } from "./order.validation.js";
 
 const money = n => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -106,9 +109,53 @@ export async function createOrder(req, res) {
       });
     }
 
+    // Fraud history is evaluated server-side.
+    // Never accept risk scores supplied by a client.
+    const fraudNow = new Date();
+
+    const fraudHistory = await Order.find({
+      "customer.phone": input.customer.phone,
+      createdAt: {
+        $gte: new Date(
+          fraudNow.getTime() - 90 * 24 * 60 * 60 * 1000
+        )
+      }
+    })
+      .select(
+        "orderStatus createdAt items.product " +
+        "items.size items.quantity shippingAddress"
+      )
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const fraud = calculateFraudRisk(
+      input,
+      fraudHistory,
+      fraudNow
+    );
+
     let order;
 
     await mongoose.connection.transaction(async session => {
+
+      const phones = [
+        input.customer.phone,
+        input.customer.alternatePhone
+      ].filter(Boolean);
+
+      const blocked = await OrderBlacklist.exists({
+        phone: { $in: phones },
+        active: true
+      }).session(session);
+
+      if (blocked) {
+        throw new CheckoutError(
+          403,
+          "Unable to process this order. Please contact customer support."
+        );
+      }
+
       const items = [];
       let subtotal = 0;
 
@@ -220,6 +267,7 @@ export async function createOrder(req, res) {
         paymentMethod: "cod",
         paymentStatus: "unpaid",
         orderStatus: "pending",
+        fraud,
         customerNote: input.customerNote
       }], { session });
 
@@ -236,8 +284,21 @@ export async function createOrder(req, res) {
 
     res.set("Cache-Control", "no-store");
 
-    // Never send real Meta events from the isolated size test DB.
-    if (mongoose.connection.name !== "everythingbd_size_variation_test") {
+    // Fraudulent or unreviewed high-risk orders
+    // must not contaminate purchase conversion data.
+    const purchaseTrackingAllowed = canTrackPurchase(
+      order.fraud
+    );
+
+    // Never send real Meta events from isolated test databases.
+    if (
+      purchaseTrackingAllowed &&
+      input.marketingConsent === true &&
+      !/(?:^|[_-])test(?:[_-]|$)/i.test(
+        mongoose.connection.name || ""
+      ) &&
+      process.env.NODE_ENV !== "test"
+    ) {
       try {
         await sendMetaPurchase(
           order,
@@ -259,6 +320,7 @@ export async function createOrder(req, res) {
         orderNumber: order.orderNumber,
         total: order.total,
         orderStatus: order.orderStatus,
+        purchaseTrackingAllowed,
         tracking: {
           content_type: "product",
           content_ids: order.items.map(

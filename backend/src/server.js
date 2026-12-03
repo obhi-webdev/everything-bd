@@ -2,6 +2,7 @@ import {
   InventoryReconciliation
 } from "./modules/products/inventoryReconciliation.model.js";
 
+import { OrderBlacklist } from "./modules/orders/order.blacklist.model.js";
 import "dotenv/config";
 import app from "./app.js";
 import { connectDB } from "./config/database.js";
@@ -26,6 +27,19 @@ async function startServer() {
     await InventoryReconciliation.createIndexes();
 
     console.log("Inventory reconciliation indexes ready");
+
+    // Fraud protection storage must be ready
+    // before accepting checkout requests.
+
+    try {
+      await OrderBlacklist.createCollection();
+    } catch (error) {
+      if (error.code !== 48) throw error;
+    }
+
+    await OrderBlacklist.createIndexes();
+
+    console.log("Fraud blacklist indexes ready");
 
     const PORT = Number(process.env.PORT || 3000);
 

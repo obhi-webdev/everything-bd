@@ -194,11 +194,13 @@ function LandingPageContent({ slug }) {
           details.value = total;
         }
 
-        trackMetaEvent(
-          "Purchase",
-          details,
-          `purchase_${number}`
-        );
+        if (created.purchaseTrackingAllowed === true) {
+          trackMetaEvent(
+            "Purchase",
+            details,
+            `purchase_${number}`
+          );
+        }
       }
 
       setOrderNumber(number || "Order submitted successfully");

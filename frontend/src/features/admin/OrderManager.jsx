@@ -1,3 +1,4 @@
+import OrderRiskBadge from "./OrderRiskBadge";
 import { printOrderInvoice } from "./orderInvoice";
 import "./premiumOrderInvoice.css";
 import "./adminDangerActions.css";
@@ -354,6 +355,10 @@ export default function OrderManager({ token }) {
                 </span>
               </div>
 
+              <div className="ebd-risk-mobile">
+                <OrderRiskBadge fraud={order.fraud} />
+              </div>
+
               <div className="ebd-mo-card-bottom">
                 <strong>{money(order.total)}</strong>
                 <button
@@ -451,6 +456,7 @@ export default function OrderManager({ token }) {
               <th>Amount</th>
               <th>Payment</th>
               <th>Status</th>
+              <th>Fraud Risk</th>
               <th>Details</th>
             </tr>
           </thead>
@@ -471,6 +477,9 @@ export default function OrderManager({ token }) {
                   </span>
                 </td>
                 <td>
+                  <OrderRiskBadge fraud={order.fraud} />
+                </td>
+                <td>
                   <button onClick={() => viewOrder(order._id)}>
                     View
                   </button>
@@ -479,7 +488,7 @@ export default function OrderManager({ token }) {
             ))}
             {!loading && orders.length === 0 && (
               <tr>
-                <td colSpan="7" className="ebd-orders-empty">
+                <td colSpan="8" className="ebd-orders-empty">
                   No orders found.
                 </td>
               </tr>
@@ -555,6 +564,49 @@ export default function OrderManager({ token }) {
             <p><b>Area:</b> {selected.shippingAddress?.area}</p>
             <p><b>Address:</b> {selected.shippingAddress?.address}</p>
             <p><b>Status:</b> {selected.orderStatus}</p>
+
+            <div className="ebd-order-risk-panel">
+
+              <h3>Fraud Protection</h3>
+
+              <OrderRiskBadge fraud={selected.fraud} />
+
+              {selected.fraud?.version > 0 && (
+                <>
+                  <p>
+                    Review:{" "}
+                    <b>{selected.fraud.reviewStatus}</b>
+                  </p>
+
+                  {(selected.fraud.reasons || [])
+                    .map(reason => (
+                      <p key={reason.code}>
+                        {reason.description}
+                        {" ("}
+                        {reason.points > 0 ? "+" : ""}
+                        {reason.points}
+                        {")"}
+                      </p>
+                    ))}
+
+                  {selected.fraud.requiresReview &&
+                    selected.fraud.reviewStatus !== "approved" && (
+                      <p className="ebd-risk-warning">
+                        Approval required. Open Fraud
+                        Protection to review this order.
+                      </p>
+                    )}
+
+                  {selected.fraud.reviewNote && (
+                    <p>
+                      <b>Review note:</b>{" "}
+                      {selected.fraud.reviewNote}
+                    </p>
+                  )}
+                </>
+              )}
+
+            </div>
             {!selected.archivedAt &&
               ["pending", "confirmed", "processing"].includes(
                 selected.orderStatus
@@ -578,7 +630,14 @@ export default function OrderManager({ token }) {
                 onChange={e => setNextStatus(e.target.value)}
               >
                 <option value="">Select next status</option>
-                {(transitions[selected.orderStatus] || []).map(value => (
+                {(transitions[selected.orderStatus] || [])
+                  .filter(value =>
+                    !selected.fraud?.requiresReview ||
+                    selected.fraud?.reviewStatus === "approved" ||
+                    !["confirmed", "processing", "shipped"]
+                      .includes(value)
+                  )
+                  .map(value => (
                   <option value={value} key={value}>
                     {value}
                   </option>

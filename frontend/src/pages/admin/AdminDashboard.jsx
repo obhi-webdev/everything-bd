@@ -1,3 +1,6 @@
+import FraudManager from "../../features/admin/FraudManager";
+import { ShieldAlert as FraudShieldIcon } from "lucide-react";
+
 import "./premiumAdminTypography.css";
 import CategoryManager from "../../features/admin/CategoryManager";
 import "./premiumDashboard.css";
@@ -33,6 +36,7 @@ const menus = [
   { name: "Banners", icon: Image },
   { name: "Website Media", icon: Image },
   { name: "Landing Pages", icon: Image },
+  { name: "Fraud Protection", icon: FraudShieldIcon },
   { name: "Settings", icon: Settings }
 ];
 
@@ -229,6 +233,8 @@ export default function AdminDashboard({ user, token, onLogout }) {
             <WebsiteMediaManager token={token} />
           ) : active === "Landing Pages" ? (
             <LandingPageManager token={token} />
+          ) : active === "Fraud Protection" ? (
+            <FraudManager token={token} />
           ) : active === "Settings" ? (
             <UnifiedSettings token={token} />
           ) : active === "More" ? (

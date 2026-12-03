@@ -287,27 +287,29 @@ export default function Checkout() {
         // Confirmation still works through navigation state.
       }
 
-      trackMetaEvent(
-        "Purchase",
-        {
-          value: Number(result.data.total),
-          currency: "BDT",
-          order_id: result.data.orderNumber,
-          num_items: cart.reduce(
-            (sum, item) => sum + Number(item.quantity || 0),
-            0
-          ),
-          content_type: "product",
-          content_ids: cart.map(item => String(item.id)),
-          contents: cart.map(item => ({
-            id: String(item.id),
-            quantity: item.quantity,
-            item_price: Number(item.price)
-          })),
-          ...(result.data.tracking || {})
-        },
-        `purchase_${result.data.orderNumber}`
-      );
+      if (result.data.purchaseTrackingAllowed === true) {
+        trackMetaEvent(
+          "Purchase",
+          {
+            value: Number(result.data.total),
+            currency: "BDT",
+            order_id: result.data.orderNumber,
+            num_items: cart.reduce(
+              (sum, item) => sum + Number(item.quantity || 0),
+              0
+            ),
+            content_type: "product",
+            content_ids: cart.map(item => String(item.id)),
+            contents: cart.map(item => ({
+              id: String(item.id),
+              quantity: item.quantity,
+              item_price: Number(item.price)
+            })),
+            ...(result.data.tracking || {})
+          },
+          `purchase_${result.data.orderNumber}`
+        );
+      }
 
       clearCart();
 

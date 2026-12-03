@@ -4,6 +4,7 @@ import {
 
 import mongoose from "mongoose";
 import { Order } from "./order.model.js";
+import { requiresFraudApproval } from "./order.fraud.policy.js";
 
 const allowedStatuses = [
   "pending",
@@ -151,6 +152,22 @@ export async function updateAdminOrderStatus(req, res, next) {
       if (!allowedTransitions[order.orderStatus]?.includes(status)) {
         const error = new Error(
           `Cannot change ${order.orderStatus} to ${status}`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
+      if (order.archivedAt) {
+        const error = new Error(
+          "Restore the order before updating its status"
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
+      if (requiresFraudApproval(order, status)) {
+        const error = new Error(
+          "Fraud review approval is required"
         );
         error.statusCode = 409;
         throw error;

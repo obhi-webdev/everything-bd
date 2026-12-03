@@ -171,6 +171,65 @@ const orderSchema = new mongoose.Schema({
     default: "pending"
   },
 
+  fraud: {
+    version: {
+      type: Number,
+      default: 0
+    },
+    score: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0
+    },
+    level: {
+      type: String,
+      enum: [
+        "unassessed",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      default: "unassessed"
+    },
+    reasons: [{
+      _id: false,
+      code: String,
+      points: Number,
+      description: String
+    }],
+    requiresReview: {
+      type: Boolean,
+      default: false
+    },
+    reviewStatus: {
+      type: String,
+      enum: [
+        "not_required",
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      default: "not_required"
+    },
+    evaluatedAt: Date,
+    reviewedAt: Date,
+    reviewedBy: String,
+    reviewNote: {
+      type: String,
+      default: "",
+      maxlength: 500
+    },
+    history: {
+      totalOrders: { type: Number, default: 0 },
+      deliveredOrders: { type: Number, default: 0 },
+      failedOrders: { type: Number, default: 0 },
+      recentOrders: { type: Number, default: 0 },
+      failureRate: { type: Number, default: 0 }
+    }
+  },
+
   archivedAt: {
     type: Date,
     default: null
@@ -200,6 +259,16 @@ orderSchema.index({
 
 orderSchema.index({
   "customer.phone": 1,
+  createdAt: -1
+});
+
+orderSchema.index({
+  "fraud.level": 1,
+  createdAt: -1
+});
+
+orderSchema.index({
+  "fraud.reviewStatus": 1,
   createdAt: -1
 });
 
